@@ -18,12 +18,13 @@ const account1 = {
   movementsDates: [
     '2019-11-18T21:31:17.178Z',
     '2019-12-23T07:42:02.383Z',
-    '2020-01-28T09:15:04.904Z',
-    '2020-04-01T10:17:24.185Z',
-    '2020-05-08T14:11:59.604Z',
-    '2020-05-27T17:01:17.194Z',
-    '2020-07-11T23:36:17.929Z',
-    '2020-07-12T10:51:36.790Z',
+    '2024-01-28T09:15:04.904Z',
+    '2024-04-01T10:17:24.185Z',
+    '2024-05-08T14:11:59.604Z',
+    '2024-10-27T17:01:17.194Z',
+    '2023-11-11T23:36:17.929Z',
+    '2024-11-12T10:51:36.790Z',
+    '2024-11-12T10:51:36.790Z',
   ],
   currency: 'EUR',
   locale: 'pt-PT', // de-DE
@@ -38,12 +39,13 @@ const account2 = {
   movementsDates: [
     '2019-11-01T13:15:33.035Z',
     '2019-11-30T09:48:16.867Z',
-    '2019-12-25T06:04:23.907Z',
-    '2020-01-25T14:18:46.235Z',
-    '2020-02-05T16:33:06.386Z',
-    '2020-04-10T14:43:26.374Z',
-    '2020-06-25T18:49:59.371Z',
-    '2020-07-26T12:01:20.894Z',
+    '2024-01-28T09:15:04.904Z',
+    '2024-04-01T10:17:24.185Z',
+    '2024-11-25T14:11:59.604Z',
+    '2024-11-22T17:01:17.194Z',
+    '2024-11-20T23:36:17.929Z',
+    '2024-11-12T10:51:36.790Z',
+    '2024-11-24T10:51:36.790Z',
   ],
   currency: 'USD',
   locale: 'en-US',
@@ -81,20 +83,63 @@ const inputClosePin = document.querySelector('.form__input--pin');
 /////////////////////////////////////////////////
 // Functions
 
-const displayMovements = function (movements, sort = false) {
+
+const formatHariTerdekatDisplay = function(tgl){
+  const konversiKeHari = function(intDate){
+    return Math.floor((Math.abs(intDate - new Date())) / (1000 * 60 * 60 * 24));
+  }
+  console.log(`ini passed ke dalam hari dekat  ${tgl}`);
+  const StrMod = tgl.replaceAll('/', ', ');
+  console.log(`ini Hasil strMod ${StrMod}`);
+
+  const hari = konversiKeHari(new Date(StrMod).getTime());
+
+  if(hari >= 7){
+    return tgl
+  }else if(hari === 0){
+    return 'Today';
+  }else if(hari === 1){
+    return 'Yesterday';
+  }else if(hari <= 7){
+    return `${hari} hari yang lalu.`;
+  }else{
+    return 'Perhitungan Error';
+  }
+
+}
+
+const konversiTgl = function(arrayTgl, formatIso){ /**hanya menerima array dan format iso,, tidak dengan KonversiTgl(2001, 03, 03) */
+  // console.log(`'ini arraytgl dari param' ${arrayTgl}`);
+  const tgl = arrayTgl? new Date(arrayTgl) : new Date() ;
+  // console.log(`'ini hasil dari assignment' ${tgl}`);
+  
+  if(formatIso){
+    return tgl.toISOString();
+  }else{
+    const tahun =  tgl.getFullYear();
+    const bulan = `${tgl.getMonth()+1}`;
+    const hari = `${tgl.getDate()}`;
+    const jam = `${tgl.getHours()}`;
+    console.log(`'ini hasil dari get' ${tahun},${bulan},${hari},${jam}`);
+    console.log('==========');
+    return `${tahun}/${bulan}/${hari}`;
+  }
+  // return `${tahun},${bulan},${hari},${jam}`;
+}
+
+const displayMovements = function (akun, sort = false) {
   containerMovements.innerHTML = '';
 
-  const movs = sort ? movements.slice().sort((a, b) => a - b) : movements;
+  const movs = sort ? akun.movements.slice().sort((a, b) => a - b) : akun.movements;
 
   movs.forEach(function (mov, i) {
     const type = mov > 0 ? 'deposit' : 'withdrawal';
 
     const html = `
       <div class="movements__row">
-        <div class="movements__type movements__type--${type}">${
-      i + 1
-    } ${type}</div>
-        <div class="movements__value">${mov}€</div>
+        <div class="movements__type movements__type--${type}">${i + 1} ${type}</div>
+        <div class="movements__date">${formatHariTerdekatDisplay(konversiTgl(akun.movementsDates[i], false))}</div>
+        <div class="movements__value">${mov.toFixed(1)}€</div>
       </div>
     `;
 
@@ -104,19 +149,19 @@ const displayMovements = function (movements, sort = false) {
 
 const calcDisplayBalance = function (acc) {
   acc.balance = acc.movements.reduce((acc, mov) => acc + mov, 0);
-  labelBalance.textContent = `${acc.balance}€`;
+  labelBalance.textContent = `${acc.balance.toFixed(2)}€`;
 };
 
 const calcDisplaySummary = function (acc) {
   const incomes = acc.movements
     .filter(mov => mov > 0)
     .reduce((acc, mov) => acc + mov, 0);
-  labelSumIn.textContent = `${incomes}€`;
+  labelSumIn.textContent = `${incomes.toFixed(2)}€`;
 
   const out = acc.movements
     .filter(mov => mov < 0)
     .reduce((acc, mov) => acc + mov, 0);
-  labelSumOut.textContent = `${Math.abs(out)}€`;
+  labelSumOut.textContent = `${Math.abs(out).toFixed(2)}€`;
 
   const interest = acc.movements
     .filter(mov => mov > 0)
@@ -126,7 +171,7 @@ const calcDisplaySummary = function (acc) {
       return int >= 1;
     })
     .reduce((acc, int) => acc + int, 0);
-  labelSumInterest.textContent = `${interest}€`;
+  labelSumInterest.textContent = `${interest.toFixed(2)}€`;
 };
 
 const createUsernames = function (accs) {
@@ -142,7 +187,7 @@ createUsernames(accounts);
 
 const updateUI = function (acc) {
   // Display movements
-  displayMovements(acc.movements);
+  displayMovements(acc);
 
   // Display balance
   calcDisplayBalance(acc);
@@ -151,20 +196,15 @@ const updateUI = function (acc) {
   calcDisplaySummary(acc);
 };
 
-///////////////////////////////////////
-// Event handlers
-let currentAccount;
 
-btnLogin.addEventListener('click', function (e) {
-  // Prevent form from submitting
-  e.preventDefault();
-
-  currentAccount = accounts.find(
-    acc => acc.username === inputLoginUsername.value
+const runData = function(regulerLogin){
+  currentAccount = regulerLogin === undefined? account2 : accounts.find(
+    acc => acc.username === inputLoginUsername.value 
   );
   console.log(currentAccount);
 
-  if (currentAccount?.pin === Number(inputLoginPin.value)) {
+  // if (currentAccount?.pin === Number(inputLoginPin.value)) {
+
     // Display UI and message
     labelWelcome.textContent = `Welcome back, ${
       currentAccount.owner.split(' ')[0]
@@ -177,8 +217,36 @@ btnLogin.addEventListener('click', function (e) {
 
     // Update UI
     updateUI(currentAccount);
-  }
+    // const tahun = new Date().getFullYear(); 
+    // const bulan = `${new Date().getMonth()+1}`.padStart(2, 0);
+    // const tgl = `${new Date().getDay()}`.padStart(2, 0); 
+
+    // labelDate.textContent = konversiTgl(null, false);
+    const objectWaktu = {
+      hour : 'numeric',
+      minute : 'numeric',
+      day : 'numeric',
+      month : 'long',
+      year : 'numeric',
+      weekday : 'long'
+    }
+    labelDate.textContent = new Intl.DateTimeFormat(currentAccount.locale).format(new Date());
+  // } pair of 'IF'
+}
+
+///////////////////////////////////////
+// Event handlers
+let currentAccount;
+
+btnLogin.addEventListener('click', function (e) {
+  // Prevent form from submitting
+  e.preventDefault();
+
+  runData(true);
 });
+
+
+
 
 btnTransfer.addEventListener('click', function (e) {
   e.preventDefault();
@@ -197,6 +265,9 @@ btnTransfer.addEventListener('click', function (e) {
     // Doing the transfer
     currentAccount.movements.push(-amount);
     receiverAcc.movements.push(amount);
+    // add movement date
+    receiverAcc.movementsDates.push(konversiTgl(null, true));
+    currentAccount.movementsDates.push(konversiTgl(null, true));
 
     // Update UI
     updateUI(currentAccount);
@@ -211,6 +282,10 @@ btnLoan.addEventListener('click', function (e) {
   if (amount > 0 && currentAccount.movements.some(mov => mov >= amount * 0.1)) {
     // Add movement
     currentAccount.movements.push(amount);
+
+   // add movement date
+  //  currentAccount.movementsDates.push(new Date(konversiTgl()).toISOString());
+   currentAccount.movementsDates.push(konversiTgl(null, true));
 
     // Update UI
     updateUI(currentAccount);
@@ -244,10 +319,48 @@ btnClose.addEventListener('click', function (e) {
 let sorted = false;
 btnSort.addEventListener('click', function (e) {
   e.preventDefault();
-  displayMovements(currentAccount.movements, !sorted);
+  displayMovements(currentAccount, !sorted);
   sorted = !sorted;
 });
 
 /////////////////////////////////////////////////
 /////////////////////////////////////////////////
 // LECTURES
+
+runData();
+
+// const tgl = new Date();
+const masaDepan = new Date(2332,3,4);
+console.log(+masaDepan);
+const hariIni = new Date(2332,0,0);
+
+const hariYangLewat = function (masaDepan , hariIni){
+  return (masaDepan - hariIni) / (1000 * 60 * 60 * 24);
+}
+
+console.log(`Ini hari yang lewat ${hariYangLewat(masaDepan , hariIni)}`);
+
+
+
+// console.log(`Ini Round dari 33.333 => ${Math.round(33.333)}`);
+// console.log(`Ini ceil dari 33.333 => ${Math.ceil(33.333)}`);
+// console.log(`Ini floor dari 33.333 => ${Math.floor(33.333)}`);
+
+
+// console.log(Number.MAX_SAFE_INTEGER);
+// console.log(81*9);
+
+
+
+
+
+
+// console.log(new Date().getFullYear());
+// console.log(new Date().getMonth());
+// console.log(new Date().getDate());
+// console.log(new Date().getHours());
+// console.log(new Date().getMinutes());
+// console.log(new Date().getSeconds());
+// console.log(new Date().getMilliseconds());
+// console.log(new Date().getUTCFullYear());
+
