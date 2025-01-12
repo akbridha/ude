@@ -16,15 +16,14 @@ const account1 = {
   pin: 1111,
 
   movementsDates: [
-    '2019-11-18T21:31:17.178Z',
-    '2019-12-23T07:42:02.383Z',
+    '2019-12-11T07:42:02.383Z',
     '2024-01-28T09:15:04.904Z',
     '2024-04-01T10:17:24.185Z',
     '2024-05-08T14:11:59.604Z',
     '2024-10-27T17:01:17.194Z',
-    '2023-11-11T23:36:17.929Z',
-    '2024-11-12T10:51:36.790Z',
-    '2024-11-12T10:51:36.790Z',
+    '2024-11-19T23:36:17.929Z',
+    '2024-11-24T10:51:36.790Z',
+    '2024-11-25T10:51:36.790Z',
   ],
   currency: 'EUR',
   locale: 'pt-PT', // de-DE
@@ -37,8 +36,7 @@ const account2 = {
   pin: 2222,
 
   movementsDates: [
-    '2019-11-01T13:15:33.035Z',
-    '2019-11-30T09:48:16.867Z',
+    '2019-12-11T13:15:33.035Z',
     '2024-01-28T09:15:04.904Z',
     '2024-04-01T10:17:24.185Z',
     '2024-11-25T14:11:59.604Z',
@@ -80,9 +78,32 @@ const inputLoanAmount = document.querySelector('.form__input--loan-amount');
 const inputCloseUsername = document.querySelector('.form__input--user');
 const inputClosePin = document.querySelector('.form__input--pin');
 
+
+
+let currentAccount;
+const waktuAwal = 70;
+let waktu = waktuAwal;
 /////////////////////////////////////////////////
 // Functions
 
+
+const sesuaikanNegara = function (tgl ){  /*menerima format tttt/bb/hh*/
+  if(tgl.includes('/'))
+    {  const tglToCommaSep = new Date (tgl.replaceAll('/', ', '));
+      const tglLocal = new Intl.DateTimeFormat(currentAccount.locale).format(tglToCommaSep);
+      const objectWaktu = {
+        hour : 'numeric',
+        minute : 'numeric',
+        day : 'numeric',
+        month : 'long',
+        year : 'numeric',
+        weekday : 'long'
+      }
+      return  tglLocal;
+    }else
+    return tgl
+
+}
 
 const formatHariTerdekatDisplay = function(tgl){
   const konversiKeHari = function(intDate){
@@ -95,7 +116,8 @@ const formatHariTerdekatDisplay = function(tgl){
   const hari = konversiKeHari(new Date(StrMod).getTime());
 
   if(hari >= 7){
-    return tgl
+    // return new Intl.DateTimeFormat('en-US').format(new Date(StrMod));
+    return tgl;
   }else if(hari === 0){
     return 'Today';
   }else if(hari === 1){
@@ -134,34 +156,54 @@ const displayMovements = function (akun, sort = false) {
 
   movs.forEach(function (mov, i) {
     const type = mov > 0 ? 'deposit' : 'withdrawal';
-
+    const valueBaseUserLocale = new Intl.NumberFormat(
+      currentAccount.locale,
+      {style: 'currency',
+        currency: currentAccount.currency
+      }
+    ).format(mov);
     const html = `
       <div class="movements__row">
         <div class="movements__type movements__type--${type}">${i + 1} ${type}</div>
-        <div class="movements__date">${formatHariTerdekatDisplay(konversiTgl(akun.movementsDates[i], false))}</div>
-        <div class="movements__value">${mov.toFixed(1)}€</div>
-      </div>
-    `;
-
+        <div class="movements__date">${sesuaikanNegara(formatHariTerdekatDisplay(konversiTgl(akun.movementsDates[i], false)))}</div>
+        <div class="movements__value">${valueBaseUserLocale}</div>
+        </div>
+        `;
+        
+        // <div class="movements__value">${mov.toFixed(1)}€</div>
     containerMovements.insertAdjacentHTML('afterbegin', html);
   });
 };
 
 const calcDisplayBalance = function (acc) {
   acc.balance = acc.movements.reduce((acc, mov) => acc + mov, 0);
-  labelBalance.textContent = `${acc.balance.toFixed(2)}€`;
+  labelBalance.textContent = new Intl.NumberFormat(currentAccount.locale,
+    {style : "currency",
+      currency : currentAccount.currency
+
+    }
+  ).format(acc.balance);
+  // labelBalance.textContent = `${acc.balance.toFixed(2)}€`;
 };
 
 const calcDisplaySummary = function (acc) {
   const incomes = acc.movements
     .filter(mov => mov > 0)
     .reduce((acc, mov) => acc + mov, 0);
-  labelSumIn.textContent = `${incomes.toFixed(2)}€`;
+    labelSumIn.textContent = new Intl.NumberFormat(currentAccount.locale,
+      {style : "currency",
+        currency : currentAccount.currency
+      }).format(incomes);
+  // labelSumIn.textContent = `${incomes.toFixed(2)}€`;
 
   const out = acc.movements
     .filter(mov => mov < 0)
     .reduce((acc, mov) => acc + mov, 0);
-  labelSumOut.textContent = `${Math.abs(out).toFixed(2)}€`;
+  labelSumOut.textContent = new Intl.NumberFormat(currentAccount.locale,
+    {style : "currency",
+      currency : currentAccount.currency
+    }).format(Math.abs(out));
+  // labelSumOut.textContent = `${Math.abs(out).toFixed(2)}€`;
 
   const interest = acc.movements
     .filter(mov => mov > 0)
@@ -171,7 +213,11 @@ const calcDisplaySummary = function (acc) {
       return int >= 1;
     })
     .reduce((acc, int) => acc + int, 0);
-  labelSumInterest.textContent = `${interest.toFixed(2)}€`;
+  labelSumInterest.textContent = new Intl.NumberFormat(currentAccount.locale,
+    {style : "currency",
+      currency : currentAccount.currency
+    }).format(interest);
+  // labelSumInterest.textContent = `${interest.toFixed(2)}€`;
 };
 
 const createUsernames = function (accs) {
@@ -194,8 +240,15 @@ const updateUI = function (acc) {
 
   // Display summary
   calcDisplaySummary(acc);
-};
 
+  waktu = waktuAwal;
+};
+const logOut = function(){
+  labelWelcome.textContent = 'Log in to get started';
+  containerApp.style.opacity = 0;
+  currentAccount = null;
+  waktu = waktuAwal ;
+}
 
 const runData = function(regulerLogin){
   currentAccount = regulerLogin === undefined? account2 : accounts.find(
@@ -221,22 +274,33 @@ const runData = function(regulerLogin){
     // const bulan = `${new Date().getMonth()+1}`.padStart(2, 0);
     // const tgl = `${new Date().getDay()}`.padStart(2, 0); 
 
-    // labelDate.textContent = konversiTgl(null, false);
-    const objectWaktu = {
-      hour : 'numeric',
-      minute : 'numeric',
-      day : 'numeric',
-      month : 'long',
-      year : 'numeric',
-      weekday : 'long'
-    }
-    labelDate.textContent = new Intl.DateTimeFormat(currentAccount.locale).format(new Date());
+    labelDate.textContent = sesuaikanNegara(konversiTgl(null, false));
+
+    // labelDate.textContent = new Intl.DateTimeFormat(currentAccount.locale).format(new Date());
   // } pair of 'IF'
+
+
+  // Timer
+  const hitungan =  setInterval(function(){
+    waktu = waktu - 1;
+  
+    console.log(waktu);
+    if(waktu === 0){
+      clearInterval(hitungan)
+      logOut();
+      
+    }
+  
+    labelTimer.textContent = `${Math.floor(waktu/60).toString().padStart(2, "0")}:${(waktu%60).toString().padStart(2, '0')}`;
+  }, 1000);
+
 }
+
+
 
 ///////////////////////////////////////
 // Event handlers
-let currentAccount;
+
 
 btnLogin.addEventListener('click', function (e) {
   // Prevent form from submitting
@@ -327,18 +391,18 @@ btnSort.addEventListener('click', function (e) {
 /////////////////////////////////////////////////
 // LECTURES
 
-runData();
+// runData();
 
 // const tgl = new Date();
-const masaDepan = new Date(2332,3,4);
-console.log(+masaDepan);
-const hariIni = new Date(2332,0,0);
+// const masaDepan = new Date(2332,3,4);
+// console.log(+masaDepan);
+// const hariIni = new Date(2332,0,0);
 
-const hariYangLewat = function (masaDepan , hariIni){
-  return (masaDepan - hariIni) / (1000 * 60 * 60 * 24);
-}
+// const hariYangLewat = function (masaDepan , hariIni){
+//   return (masaDepan - hariIni) / (1000 * 60 * 60 * 24);
+// }
 
-console.log(`Ini hari yang lewat ${hariYangLewat(masaDepan , hariIni)}`);
+// console.log(`Ini hari yang lewat ${hariYangLewat(masaDepan , hariIni)}`);
 
 
 
@@ -349,9 +413,10 @@ console.log(`Ini hari yang lewat ${hariYangLewat(masaDepan , hariIni)}`);
 
 // console.log(Number.MAX_SAFE_INTEGER);
 // console.log(81*9);
+// console.log(new Date());
+// console.log(new Intl.DateTimeFormat('en-Us').format(new Date()));
 
-
-
+console.log('halo/'.includes('/'));
 
 
 
@@ -364,3 +429,17 @@ console.log(`Ini hari yang lewat ${hariYangLewat(masaDepan , hariIni)}`);
 // console.log(new Date().getMilliseconds());
 // console.log(new Date().getUTCFullYear());
 
+function greet(hayan, hayawan){
+  console.log(`'babyk' ${hayan} dan ${hayawan}`);
+}
+// setTimeout(greet, 5000, 'ajg', 'dogo');
+
+
+
+
+
+setTimeout(function(){
+  const now = new Date();
+  console.log(now);
+  // clearInterval(hitungan);
+},10000);
